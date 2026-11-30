@@ -21,6 +21,7 @@ public class EncoderOdometry implements Odometry {
 
     private int[] lastTicks = new int[4];
     private double lastHeading = 0.0;
+    private double headingOffset = 0.0;
     private Pose pose = new Pose(0, 0, 0);
     private double xVelocity;
     private double yVelocity;
@@ -101,10 +102,11 @@ public class EncoderOdometry implements Odometry {
     // hub imu yaw, ZYX puts yaw first and it is the only angle needed
     private double readHeading() {
         if (imu == null) {
-            return 0.0;
+            return headingOffset;
         }
-        return imu.getRobotOrientation(
+        double rawYaw = imu.getRobotOrientation(
                 AxesReference.INTRINSIC, AxesOrder.ZYX, AngleUnit.DEGREES).firstAngle;
+        return MathUtils.wrapDegrees(rawYaw + headingOffset);
     }
 
     @Override
@@ -130,6 +132,7 @@ public class EncoderOdometry implements Odometry {
     @Override
     public void setPose(Pose newPose) {
         pose = newPose;
+        headingOffset = newPose.getHeading();
         lastHeading = newPose.getHeading();
         if (imu != null) {
             imu.resetYaw();

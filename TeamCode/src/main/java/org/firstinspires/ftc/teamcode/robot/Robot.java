@@ -4,6 +4,7 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.config.RobotConfig;
+import org.firstinspires.ftc.teamcode.drivetrain.CombinedOdometry;
 import org.firstinspires.ftc.teamcode.drivetrain.DifferentialDrive;
 import org.firstinspires.ftc.teamcode.drivetrain.Drive;
 import org.firstinspires.ftc.teamcode.drivetrain.Drivetrain;
@@ -63,7 +64,14 @@ public class Robot {
     // prefers a pinpoint, falls back to encoders
     public Odometry odometry() {
         if (odometry == null) {
-            if (config.usePinpoint) { PinpointOdometry pinpoint = new PinpointOdometry(hardwareMap, config); if (pinpoint.isAvailable()) { odometry = pinpoint; } }
+            if (config.useCombined) {
+                CombinedOdometry combined = new CombinedOdometry(hardwareMap, drivetrain(), config);
+                if (combined.isAvailable()) { odometry = combined; }
+            }
+            if (odometry == null && config.usePinpoint) {
+                PinpointOdometry pinpoint = new PinpointOdometry(hardwareMap, config);
+                if (pinpoint.isAvailable()) { odometry = pinpoint; }
+            }
             if (odometry == null) { odometry = new EncoderOdometry(hardwareMap, drivetrain(), config); }
         }
         return odometry;
@@ -91,22 +99,16 @@ public class Robot {
         Odometry current = odometry();
         if (current instanceof PinpointOdometry) {
             PinpointOdometry pinpoint = (PinpointOdometry) current;
-            if (startPose == null) {
-                return;
-            }
+            if (startPose == null) { return; }
             if (!calibrating) {
-                if (!pinpoint.isReady()) {
-                    return;
-                }
+                if (!pinpoint.isReady()) { return; }
                 // recalibrate first, the other order throws the pose away
                 pinpoint.recalibrate();
                 calibrating = true;
                 settle.reset();
                 return;
             }
-            if (!pinpoint.isReady() || settle.milliseconds() < PINPOINT_SETTLE_MS) {
-                return;
-            }
+            if (!pinpoint.isReady() || settle.milliseconds() < PINPOINT_SETTLE_MS) { return; }
             pinpoint.setPose(startPose);
             startPose = null;
             return;
@@ -117,7 +119,8 @@ public class Robot {
 
     // called at the end of every opmode, stops the motors unconditionally
     public void shutDown() {
-        if (drive != null) { drive.stop(); } else if (drivetrain != null) { drivetrain.stop(); }
+        if (drive != null) { drive.stop(); }
+        else if (drivetrain != null) { drivetrain.stop(); }
         intake.stop();
     }
 
@@ -127,6 +130,7 @@ public class Robot {
 
     public void addTelemetry(Telemetry telemetryTo) {
         telemetryTo.addData("Chassis", chassis);
-        if (drive != null) { drive.addTelemetry(telemetryTo); } else { drivetrain().addTelemetry(telemetryTo); odometry().addTelemetry(telemetryTo); }
+        if (drive != null) { drive.addTelemetry(telemetryTo); }
+        else { drivetrain().addTelemetry(telemetryTo); odometry().addTelemetry(telemetryTo); }
     }
 }

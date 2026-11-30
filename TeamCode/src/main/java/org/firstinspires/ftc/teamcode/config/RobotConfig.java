@@ -89,7 +89,8 @@ public class RobotConfig {
 
     // odometry hardware
     // false falls back to default imu
-    public boolean usePinpoint = true;
+    public boolean usePinpoint = false;
+    public boolean useCombined = true;
     public String pinpoint = "pinpoint";
 
     public GoBildaPinpointDriver.GoBildaOdometryPods odometryPods =
@@ -101,8 +102,8 @@ public class RobotConfig {
 
     // pod offsets from the robot center, signed
     // podX is forward pod's left positive, podY is strafe pod's forward positive
-    public double podXOffset = -3.75;
-    public double podYOffset = 0.75;
+    public double podXOffset = -3.25;
+    public double podYOffset = -7.1875;
 
     /// unit helpers
     // read a number in the configured unit
